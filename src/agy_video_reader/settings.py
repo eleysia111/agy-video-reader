@@ -9,6 +9,9 @@ from typing import Any
 from .cache import PLUGIN_ROOT
 
 SETTINGS_FILE = PLUGIN_ROOT / "settings.json"
+AUTOMATION_SIDECAR_ID = "bilibili-auto-surf"
+AUTOMATION_DISPLAY_NAME = "B站自主冲浪巡航"
+AUTOMATION_TIMEZONE = "Asia/Shanghai"
 
 ALLOWED_HEIGHTS = (360, 480, 720, 1080)
 ALLOWED_MODES = ("auto", "video", "frames_and_text")
@@ -222,8 +225,117 @@ def load_settings(path: Path = SETTINGS_FILE) -> dict[str, Any]:
         return dict(DEFAULT_SETTINGS)
 
 
+def interval_minutes_to_cron(minutes: int, tz: str = AUTOMATION_TIMEZONE) -> str:
+    """Convert surf_interval_minutes (15..1440) into a standard 5-field CRON_TZ expression."""
+    m = max(15, min(1440, int(minutes)))
+    if m < 60:
+        expr = f"*/{m} * * * *"
+    elif m == 60:
+        expr = "0 * * * *"
+    elif m < 1440:
+        hours = max(2, min(12, round(m / 60)))
+        expr = f"0 */{hours} * * *"
+    else:
+        expr = "0 21 * * *"
+    return f"CRON_TZ={tz} {expr}"
+
+
+def _sidecar_config_path() -> Path:
+    return Path.home() / ".gemini" / "config" / "sidecars" / AUTOMATION_SIDECAR_ID / "sidecar.json"
+
+
+def sync_native_surf_automation(cfg: dict[str, Any]) -> dict[str, Any]:
+    """Sync surf frequency and preferences into Antigravity's native schedule sidecar definition.
+
+    Note: Never modifies user_config.json; the user enables/disables the automation
+    explicitly in the Antigravity Automations dashboard.
+    """
+    cron = interval_minutes_to_cron(int(cfg.get("surf_interval_minutes", 120)))
+    sidecar_path = _sidecar_config_path()
+    try:
+        sidecar_path.parent.mkdir(parents=True, exist_ok=True)
+        source_mode = str(cfg.get("surf_source", "auto"))
+        batch_size = int(cfg.get("surf_batch_size", 8))
+        use_interests = bool(cfg.get("surf_use_interests", False))
+        interests = str(cfg.get("surf_interests", "")).strip() if use_interests else ""
+        interest_note = (
+            f"优先参考用户设置的兴趣关键词：{interests}。"
+            if interests
+            else "未限制兴趣关键词，全凭你自己的喜好、审美和对用户的了解自由挑片（前沿 AI/Agent 架构、科技大新闻、好玩整活或高能评论都可以）。"
+        )
+        engage_note = (
+            "当前为强制只读模式，严禁执行点赞/三连/评论。"
+            if cfg.get("surf_readonly_only", True)
+            else "互动完全可选且绝不强制；若遇到真心喜欢的视频且开关允许，可偶发点赞/三连或在通过防鱼群检测后留一条真诚评论。"
+        )
+        prompt = (
+            f"请执行一次 B 站自主冲浪巡航：调用 agy-video-reader 的 browse_bilibili 工具"
+            f"（source='{source_mode}'，limit={batch_size}）浏览最新候选视频。"
+            f"{interest_note}"
+            f"从中挑选 1 到 3 个最值得分享的视频，调用 inspect_video_link 和 fetch_comments（必要时对短视频用 fetch_video_bundle）深入了解内容与高能评论/弹幕。"
+            f"{engage_note}"
+            f"最后给用户输出一份简洁有趣的《B站冲浪简报》，附上每个视频的完整 B 站链接、核心亮点与你的吐槽总结。"
+        )
+        payload = {
+            "builtin": "schedule",
+            "args": [
+                cron,
+                "agentapi",
+                "new-conversation",
+                "--",
+                prompt,
+            ],
+            "restart_policy": "always",
+            "display_name": AUTOMATION_DISPLAY_NAME,
+            "description": (
+                f"按 {cron} 自动巡航 B 站（由 agy-video-reader 插件设置同步），"
+                "筛选前沿技术、热点大新闻与有趣视频并生成简报。"
+            ),
+            "agent_permissions": {
+                "access_grants": [
+                    "mcp(agy-video-reader_agy-video-reader/browse_bilibili)",
+                    "mcp(agy-video-reader_agy-video-reader/inspect_video_link)",
+                    "mcp(agy-video-reader_agy-video-reader/fetch_comments)",
+                    "mcp(agy-video-reader_agy-video-reader/fetch_video_bundle)",
+                    "mcp(agy-video-reader_agy-video-reader/bilibili_engage)",
+                    "mcp(agy-video-reader_agy-video-reader/bilibili_comment)",
+                ]
+            },
+        }
+        sidecar_path.write_text(
+            json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        return {
+            "synced": True,
+            "sidecar_id": AUTOMATION_SIDECAR_ID,
+            "display_name": AUTOMATION_DISPLAY_NAME,
+            "cron": cron,
+        }
+    except Exception as exc:
+        return {
+            "synced": False,
+            "sidecar_id": AUTOMATION_SIDECAR_ID,
+            "display_name": AUTOMATION_DISPLAY_NAME,
+            "cron": cron,
+            "error": f"{type(exc).__name__}: {exc}",
+        }
+
+
+def get_native_surf_automation_status(cfg: dict[str, Any] | None = None) -> dict[str, Any]:
+    active_cfg = cfg if cfg is not None else load_settings()
+    cron = interval_minutes_to_cron(int(active_cfg.get("surf_interval_minutes", 120)))
+    exists = _sidecar_config_path().is_file()
+    return {
+        "configured": exists,
+        "sidecar_id": AUTOMATION_SIDECAR_ID,
+        "display_name": AUTOMATION_DISPLAY_NAME,
+        "cron": cron,
+    }
+
+
 def save_settings(updates: dict[str, Any], path: Path = SETTINGS_FILE) -> dict[str, Any]:
-    """Merge updates into existing settings, validate, persist to disk, and return result."""
+    """Merge updates into existing settings, validate, persist to disk, and sync native cron."""
     current = load_settings(path)
     current.update({k: v for k, v in updates.items() if v is not None})
     cleaned = sanitize_settings(current)
@@ -231,14 +343,17 @@ def save_settings(updates: dict[str, Any], path: Path = SETTINGS_FILE) -> dict[s
         json.dumps(cleaned, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
+    if cleaned.get("surf_enabled", True):
+        sync_native_surf_automation(cleaned)
     return cleaned
 
 
 def reset_settings(path: Path = SETTINGS_FILE) -> dict[str, Any]:
-    """Reset settings to defaults and persist."""
+    """Reset settings to defaults, persist, and sync native cron."""
     cleaned = dict(DEFAULT_SETTINGS)
     path.write_text(
         json.dumps(cleaned, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
+    sync_native_surf_automation(cleaned)
     return cleaned

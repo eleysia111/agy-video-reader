@@ -34,7 +34,12 @@ from .bilibili_surf import (
 )
 from .cache import COOKIES_FILE, cleanup_all_cache, evict_lru_cache, get_cache_stats
 from .media import fetch_generic_comments, fetch_media_bundle, find_ffmpeg, inspect_video
-from .settings import load_settings, reset_settings, save_settings
+from .settings import (
+    get_native_surf_automation_status,
+    load_settings,
+    reset_settings,
+    save_settings,
+)
 
 SETTINGS_UI_URI = "ui://agy-video-reader/settings.html"
 SETTINGS_UI_MIME = "text/html;profile=mcp-app"
@@ -68,8 +73,10 @@ def _dump(data: dict[str, Any]) -> str:
 
 async def _settings_payload(include_account: bool = True) -> dict[str, Any]:
     def _sync_part() -> dict[str, Any]:
+        cfg = load_settings()
         return {
-            "settings": load_settings(),
+            "settings": cfg,
+            "automation": get_native_surf_automation_status(cfg),
             "cache": get_cache_stats(),
             "daily_stats": get_daily_interaction_stats(),
             "ffmpeg_available": bool(find_ffmpeg()),
