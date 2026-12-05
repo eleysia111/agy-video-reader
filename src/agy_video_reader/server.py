@@ -22,6 +22,16 @@ except ImportError:  # pragma: no cover - fallback for mcp 1.x
     from mcp.server.fastmcp import FastMCP
 
 from .bilibili import fetch_bilibili_comments_and_danmaku, is_bilibili_url
+from .bilibili_surf import (
+    browse_bilibili_feed,
+    comment_bilibili_video,
+    engage_bilibili_video,
+    get_bilibili_account_status,
+    get_daily_interaction_stats,
+    logout_bilibili_account,
+    poll_bilibili_qr_login,
+    start_bilibili_qr_login,
+)
 from .cache import COOKIES_FILE, cleanup_all_cache, evict_lru_cache, get_cache_stats
 from .media import fetch_generic_comments, fetch_media_bundle, find_ffmpeg, inspect_video
 from .settings import load_settings, reset_settings, save_settings
@@ -34,7 +44,7 @@ SETTINGS_PANE_META = {
     "ui": {"resourceUri": SETTINGS_UI_URI},
     "com.google.antigravity/ui": {
         "entrypoints": [
-            {"type": "aux_pane", "title": "🎬 视频读取设置"},
+            {"type": "aux_pane", "title": "🎬 视频与冲浪设置"},
         ]
     },
 }
@@ -44,7 +54,9 @@ mcp = FastMCP(
     instructions=(
         "Tools for inspecting web video links, downloading lightweight MP4 videos "
         "or keyframes+subtitles, fetching hot comments and Bilibili danmaku summaries, "
-        "managing local cache, and adjusting duration/resolution/size settings. "
+        "autonomously surfing Bilibili feeds, managing Bilibili QR-code login, "
+        "optional rate-limited & anti-fish-school guarded engagement (like/triple/comment), "
+        "managing local cache, and adjusting settings. "
         "Never attempt to bypass paywalls or CAPTCHAs."
     ),
 )
@@ -54,13 +66,22 @@ def _dump(data: dict[str, Any]) -> str:
     return json.dumps(data, ensure_ascii=False, indent=2)
 
 
-def _settings_payload() -> dict[str, Any]:
-    return {
-        "settings": load_settings(),
-        "cache": get_cache_stats(),
-        "ffmpeg_available": bool(find_ffmpeg()),
-        "used_cookies": COOKIES_FILE.is_file(),
-    }
+async def _settings_payload(include_account: bool = True) -> dict[str, Any]:
+    def _sync_part() -> dict[str, Any]:
+        return {
+            "settings": load_settings(),
+            "cache": get_cache_stats(),
+            "daily_stats": get_daily_interaction_stats(),
+            "ffmpeg_available": bool(find_ffmpeg()),
+            "used_cookies": COOKIES_FILE.is_file(),
+        }
+
+    payload = await asyncio.to_thread(_sync_part)
+    if include_account:
+        account = await get_bilibili_account_status()
+        payload["bilibili_account"] = account
+        payload["used_cookies"] = bool(account.get("logged_in"))
+    return payload
 
 
 @mcp.resource(
@@ -70,11 +91,11 @@ def _settings_payload() -> dict[str, Any]:
     meta={"ui": {"prefersBorder": False}},
 )
 def settings_panel_html() -> str:
-    """Interactive MCP App panel for tuning video duration, resolution, size, and cache."""
+    """Interactive MCP App panel for Bilibili QR login, surfing preferences, ethical guards, and cache."""
     return SETTINGS_HTML_PATH.read_text(encoding="utf-8")
 
 
-@mcp.tool(title="视频读取设置面板", meta=SETTINGS_PANE_META)
+@mcp.tool(title="视频与冲浪设置面板", meta=SETTINGS_PANE_META)
 async def open_settings(include_cache_stats: bool = True) -> dict[str, Any]:
     """Open the interactive settings panel (Antigravity / DSH MCP Apps) and return current settings.
 
@@ -84,13 +105,10 @@ async def open_settings(include_cache_stats: bool = True) -> dict[str, Any]:
     Args:
         include_cache_stats: Include local cache directory usage stats (default True).
     """
-    def _load() -> dict[str, Any]:
-        payload = _settings_payload()
-        if not include_cache_stats:
-            payload.pop("cache", None)
-        return payload
-
-    return await asyncio.to_thread(_load)
+    payload = await _settings_payload(include_account=True)
+    if not include_cache_stats:
+        payload.pop("cache", None)
+    return payload
 
 
 @mcp.tool()
@@ -104,23 +122,22 @@ async def update_settings(
     cache_max_entries: int | None = None,
     cache_max_mb: int | None = None,
     cache_max_age_hours: int | None = None,
+    surf_enabled: bool | None = None,
+    surf_source: str | None = None,
+    surf_interval_minutes: int | None = None,
+    surf_batch_size: int | None = None,
+    surf_use_interests: bool | None = None,
+    surf_interests: str | None = None,
+    surf_readonly_only: bool | None = None,
+    surf_allow_engage: bool | None = None,
+    surf_allow_comment: bool | None = None,
+    surf_anti_fish_school: bool | None = None,
+    surf_daily_engage_limit: int | None = None,
+    surf_daily_comment_limit: int | None = None,
     reset: bool = False,
 ) -> dict[str, Any]:
-    """Update and persist agy-video-reader settings (takes effect immediately).
-
-    Args:
-        max_duration_seconds: Max allowed video/slice duration in seconds (30..1800, default 300).
-        max_height: Max video height in pixels (360, 480, 720, or 1080; default 480).
-        max_size_mb: Max MP4 file size in MB before ffmpeg compression (5..100, default 25).
-        default_mode: Default fetch mode: 'auto', 'video', or 'frames_and_text'.
-        keyframe_count: Number of keyframes extracted in frames_and_text mode (4..20, default 8).
-        default_comment_limit: Default number of hot comments to fetch (5..50, default 30).
-        cache_max_entries: Max LRU cache entries (2..100, default 12).
-        cache_max_mb: Max LRU cache size in MB (50..2048, default 300).
-        cache_max_age_hours: Max LRU cache retention in hours (1..168, default 24).
-        reset: If True, resets all settings back to defaults.
-    """
-    def _apply() -> dict[str, Any]:
+    """Update and persist agy-video-reader settings (takes effect immediately)."""
+    def _apply() -> None:
         if reset:
             reset_settings()
         else:
@@ -135,31 +152,115 @@ async def update_settings(
                     "cache_max_entries": cache_max_entries,
                     "cache_max_mb": cache_max_mb,
                     "cache_max_age_hours": cache_max_age_hours,
+                    "surf_enabled": surf_enabled,
+                    "surf_source": surf_source,
+                    "surf_interval_minutes": surf_interval_minutes,
+                    "surf_batch_size": surf_batch_size,
+                    "surf_use_interests": surf_use_interests,
+                    "surf_interests": surf_interests,
+                    "surf_readonly_only": surf_readonly_only,
+                    "surf_allow_engage": surf_allow_engage,
+                    "surf_allow_comment": surf_allow_comment,
+                    "surf_anti_fish_school": surf_anti_fish_school,
+                    "surf_daily_engage_limit": surf_daily_engage_limit,
+                    "surf_daily_comment_limit": surf_daily_comment_limit,
                 }
             )
-        return _settings_payload()
 
-    return await asyncio.to_thread(_apply)
+    await asyncio.to_thread(_apply)
+    return await _settings_payload(include_account=True)
+
+
+@mcp.tool()
+async def bilibili_qr_login(
+    action: str = "status",
+    login_id: str | None = None,
+) -> dict[str, Any]:
+    """Manage Bilibili QR-code login (start, poll, status, or logout).
+
+    Args:
+        action: 'status' (check current login), 'start' (generate QR code),
+                'poll' (poll scan status for login_id), or 'logout' (clear cookies.txt).
+        login_id: Session ID returned by action='start' (required when action='poll').
+    """
+    act = (action or "status").strip().lower()
+    if act == "start":
+        return await start_bilibili_qr_login()
+    if act == "poll":
+        if not login_id:
+            return {"status": "error", "state": "error", "message": "缺少 login_id 参数。"}
+        return await poll_bilibili_qr_login(login_id.strip())
+    if act == "logout":
+        return await asyncio.to_thread(logout_bilibili_account)
+    account = await get_bilibili_account_status()
+    return {"status": "ok", "account": account}
+
+
+@mcp.tool()
+async def browse_bilibili(
+    source: str | None = None,
+    keyword: str | None = None,
+    limit: int | None = None,
+) -> dict[str, Any]:
+    """Autonomously surf Bilibili in read-only mode and return candidate videos.
+
+    Args:
+        source: Feed source: 'auto' (personalized homepage if logged in, else hot),
+                'recommend' (personalized homepage), 'hot' (trending),
+                'weekly' (weekly must-watch), or 'search' (keyword search).
+        keyword: Optional search keyword (used when source='search' or 'auto').
+        limit: Number of candidate videos to return (1..20; defaults to surf_batch_size).
+    """
+    return await browse_bilibili_feed(source=source, keyword=keyword, limit=limit)
+
+
+@mcp.tool()
+async def bilibili_engage(
+    url: str,
+    action: str = "like",
+) -> dict[str, Any]:
+    """Optionally like, coin, or triple a Bilibili video (strictly guarded by user settings & daily limits).
+
+    Requires readonly mode disabled and engage permission explicitly enabled in settings.
+    Enforces 60s cooldown, daily cap, and per-video deduplication.
+
+    Args:
+        url: Bilibili video URL or BV ID.
+        action: 'like', 'coin' (1 coin + like), or 'triple' (like + coin + favorite).
+    """
+    return await engage_bilibili_video(url.strip(), action=action)
+
+
+@mcp.tool()
+async def bilibili_comment(
+    url: str,
+    message: str,
+    reply_to_rpid: int | None = None,
+) -> dict[str, Any]:
+    """Optionally post or reply to a Bilibili comment with anti-fish-school ethical protection.
+
+    Requires readonly mode disabled and comment permission explicitly enabled in settings.
+    Automatically checks the comment section for AI-agent clustering ('fish-school') and aborts
+    if the section already has too many AI-like comments. Never forced; use only when genuinely appropriate.
+
+    Args:
+        url: Bilibili video URL or BV ID.
+        message: Comment text (2..280 characters).
+        reply_to_rpid: Optional parent comment rpid to reply to.
+    """
+    return await comment_bilibili_video(url.strip(), message=message, reply_to_rpid=reply_to_rpid)
 
 
 @mcp.tool()
 async def inspect_video_link(url: str) -> str:
-    """Quickly inspect a web video link (Bilibili, YouTube, etc.) without downloading media.
-
-    Returns title, uploader, duration, description, available subtitles, whether it exceeds
-    the configured duration threshold, and recommended next steps.
-    """
+    """Quickly inspect a web video link (Bilibili, YouTube, etc.) without downloading media."""
     result = await asyncio.to_thread(inspect_video, url.strip())
     return _dump(result)
 
 
 @mcp.tool()
 async def fetch_comments(url: str, limit: int | None = None) -> str:
-    """Fetch top-liked hot comments and (for Bilibili) high-energy danmaku summary.
-
-    Supports optional cookies.txt in the plugin root directory. Always degrades gracefully
-    on anti-bot/login limits without crashing or attempting to bypass CAPTCHAs.
-    """
+    """Fetch top-liked hot comments and (for Bilibili) high-energy danmaku summary."""
     clean_url = url.strip()
     effective_limit = int(limit) if limit is not None else int(load_settings()["default_comment_limit"])
     if is_bilibili_url(clean_url):
@@ -183,19 +284,6 @@ async def fetch_video_bundle(
 ) -> list[TextContent | ImageContent]:
     """Download a lightweight video bundle (<=max_height, <=max_size_mb MP4) or keyframes + storyboard + subtitles,
     along with hot comments / danmaku summary.
-
-    Args:
-        url: Web video URL (e.g., Bilibili, YouTube).
-        mode: 'auto' (uses AGY_VIDEO_DEFAULT_MODE env var or configured default_mode),
-              'video' (lightweight MP4 for video-capable agents like Antigravity via read_file),
-              or 'frames_and_text' (evenly spaced JPEG keyframes + single timestamped storyboard + subtitles,
-              ideal for DSH / DeepSeek Harness and other non-video agents).
-        start_time: Optional slice start time (seconds or MM:SS / HH:MM:SS). Required when
-                    video duration exceeds max_duration_seconds.
-        end_time: Optional slice end time (seconds or MM:SS / HH:MM:SS). Single slice must
-                  be <= max_duration_seconds.
-        inline_storyboard: When True (or AGY_VIDEO_INLINE_STORYBOARD=1) in frames_and_text mode,
-                           returns the timestamped storyboard JPEG inline as MCP ImageContent.
     """
     clean_url = url.strip()
     media_result = await asyncio.to_thread(
@@ -250,12 +338,7 @@ async def fetch_video_bundle(
 
 @mcp.tool()
 async def cleanup_cache(max_age_hours: float | None = None) -> dict[str, Any]:
-    """Clean up downloaded video/keyframe cache files.
-
-    Args:
-        max_age_hours: If omitted, clears the entire cache directory. If provided,
-                       only removes entries older than max_age_hours.
-    """
+    """Clean up downloaded video/keyframe cache files."""
     return await asyncio.to_thread(cleanup_all_cache, max_age_hours)
 
 

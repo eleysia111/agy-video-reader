@@ -1,6 +1,6 @@
 [project]
 name = "agy-video-reader"
-version = "0.3.0"
+version = "0.4.0"
 description = "Antigravity & cross-agent MCP plugin for inspecting, watching, and reading comments of web videos (Bilibili, YouTube, etc.)."
 readme = "README.md"
 license = { text = "MIT" }

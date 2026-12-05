@@ -2,6 +2,7 @@
 cache/
 cookies.txt
 settings.json
+surf_state.json
 uv.lock
 __pycache__/
 *.pyc

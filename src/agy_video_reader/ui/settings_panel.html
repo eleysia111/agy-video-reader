@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AGY Video Reader 设置</title>
+<title>AGY Video Reader & B站冲浪设置</title>
 <style>
 :root {
   color-scheme: light dark;
@@ -12,8 +12,9 @@
   --text: var(--color-text-primary, #18181b);
   --muted: var(--color-text-secondary, #71717a);
   --border: var(--color-border-primary, rgba(127, 127, 160, 0.22));
-  --accent: #6366f1;
-  --accent-2: #a855f7;
+  --accent: #38bdf8;
+  --accent-2: #2563eb;
+  --purple: #6366f1;
   --pink: #ec4899;
   --gold: #f59e0b;
   --danger: #ef4444;
@@ -31,7 +32,7 @@ body {
   line-height: 1.45;
 }
 .wrap {
-  max-width: 560px;
+  max-width: 580px;
   margin: 0 auto;
   display: grid;
   gap: 12px;
@@ -44,7 +45,8 @@ body {
   padding: 12px 14px;
   border-radius: var(--radius);
   border: 1px solid var(--border);
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.13), rgba(168, 85, 247, 0.10) 65%, rgba(236, 72, 153, 0.08));
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.14), rgba(37, 99, 235, 0.10) 65%, rgba(99, 102, 241, 0.08));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 .hero-left {
   display: flex;
@@ -62,7 +64,7 @@ body {
   color: #fff;
   font-size: 17px;
   flex-shrink: 0;
-  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 4px 12px rgba(37, 99, 235, 0.28);
 }
 .hero h1 {
   margin: 0;
@@ -77,11 +79,16 @@ body {
 }
 .pill {
   font-size: 11px;
-  padding: 3px 8px;
+  padding: 3px 9px;
   border-radius: 999px;
   border: 1px solid var(--border);
   color: var(--muted);
   white-space: nowrap;
+}
+.pill.ok {
+  color: var(--success);
+  border-color: rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.08);
 }
 .card {
   border: 1px solid var(--border);
@@ -90,6 +97,13 @@ body {
   padding: 12px 14px;
   display: grid;
   gap: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 .card-title {
   margin: 0;
@@ -115,7 +129,7 @@ body {
 .val {
   font-variant-numeric: tabular-nums;
   font-weight: 650;
-  color: var(--accent);
+  color: var(--accent-2);
 }
 .hint {
   font-size: 11.5px;
@@ -123,7 +137,7 @@ body {
 }
 input[type="range"] {
   width: 100%;
-  accent-color: var(--accent);
+  accent-color: var(--accent-2);
   cursor: pointer;
 }
 .seg {
@@ -133,24 +147,25 @@ input[type="range"] {
   gap: 6px;
 }
 .seg button {
-  padding: 7px 8px;
-  border-radius: 8px;
+  padding: 7px 6px;
+  border-radius: 9px;
   border: 1px solid var(--border);
   background: transparent;
   color: var(--text);
   font: inherit;
+  font-size: 12px;
   font-weight: 550;
   cursor: pointer;
   transition: all 0.14s ease;
 }
 .seg button:hover {
-  border-color: var(--accent);
+  border-color: var(--accent-2);
 }
 .seg button.active {
   background: linear-gradient(135deg, var(--accent), var(--accent-2));
   color: #fff;
-  border-color: transparent;
-  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.25);
+  border-color: rgba(255, 255, 255, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 3px 10px rgba(37, 99, 235, 0.25);
 }
 .quick-row {
   display: flex;
@@ -165,45 +180,150 @@ input[type="range"] {
   color: var(--muted);
   font-size: 11.5px;
   cursor: pointer;
+  transition: all 0.14s ease;
 }
 .chip:hover {
   color: var(--text);
-  border-color: var(--accent);
+  border-color: var(--accent-2);
 }
 .grid-2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
-@media (max-width: 420px) {
+@media (max-width: 440px) {
   .grid-2 { grid-template-columns: 1fr; }
 }
-.num-input {
+.text-input, .num-input {
   width: 100%;
-  padding: 6px 9px;
-  border-radius: 8px;
+  padding: 7px 10px;
+  border-radius: 9px;
   border: 1px solid var(--border);
   background: var(--bg);
   color: var(--text);
   font: inherit;
 }
-.cache-bar {
+.text-input:focus, .num-input:focus {
+  outline: none;
+  border-color: var(--accent-2);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18);
+}
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+}
+.toggle-row .toggle-label {
+  display: grid;
+  gap: 2px;
+}
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 40px;
+  height: 22px;
+  flex-shrink: 0;
+}
+.switch input { opacity: 0; width: 0; height: 0; }
+.slider {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: rgba(127, 127, 160, 0.35);
+  cursor: pointer;
+  transition: 0.18s;
+}
+.slider:before {
+  content: "";
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  left: 3px;
+  bottom: 3px;
+  border-radius: 50%;
+  background: #fff;
+  transition: 0.18s;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+.switch input:checked + .slider {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+}
+.switch input:checked + .slider:before {
+  transform: translateX(18px);
+}
+.account-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
 }
-.cache-meta {
-  font-size: 12px;
-  color: var(--muted);
+.account-info {
+  display: grid;
+  gap: 2px;
 }
-.actions {
+.account-name {
+  font-weight: 650;
+  font-size: 13.5px;
+}
+.qr-box {
+  display: none;
+  grid-template-columns: 148px 1fr;
+  gap: 12px;
+  align-items: center;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px dashed var(--border);
+  background: var(--bg);
+}
+.qr-box.show { display: grid; }
+.qr-box img {
+  width: 148px;
+  height: 148px;
+  border-radius: 8px;
+  background: #fff;
+  padding: 6px;
+  display: block;
+}
+.qr-meta {
+  display: grid;
+  gap: 8px;
+}
+.preview-list {
+  display: none;
+  gap: 6px;
+  padding-top: 4px;
+}
+.preview-list.show { display: grid; }
+.preview-item {
+  display: grid;
+  gap: 2px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+.preview-item-title {
+  font-weight: 600;
+  font-size: 12.5px;
+}
+.preview-item-meta {
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.cache-bar, .actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
+}
+.cache-meta {
+  font-size: 12px;
+  color: var(--muted);
 }
 .btn-group {
   display: flex;
@@ -211,28 +331,30 @@ input[type="range"] {
   flex-wrap: wrap;
 }
 .btn {
-  padding: 8px 14px;
-  border-radius: 9px;
+  padding: 7px 13px;
+  border-radius: 10px;
   border: 1px solid var(--border);
   background: transparent;
   color: var(--text);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
-  transition: opacity 0.14s ease, border-color 0.14s ease;
+  transition: transform 0.12s ease, filter 0.14s ease, border-color 0.14s ease;
 }
-.btn:hover { border-color: var(--accent); }
+.btn:hover:not(:disabled) { border-color: var(--accent-2); filter: brightness(1.05); }
+.btn:active:not(:disabled) { transform: scale(0.97); }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn-primary {
   background: linear-gradient(135deg, var(--accent), var(--accent-2));
   color: #fff;
-  border-color: transparent;
+  border-color: rgba(255, 255, 255, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 4px 12px -3px rgba(37, 99, 235, 0.35);
 }
 .btn-danger {
   color: var(--danger);
   border-color: rgba(239, 68, 68, 0.35);
 }
-.btn-danger:hover {
+.btn-danger:hover:not(:disabled) {
   background: rgba(239, 68, 68, 0.08);
   border-color: var(--danger);
 }
@@ -251,15 +373,199 @@ input[type="range"] {
     <div class="hero-left">
       <div class="badge" aria-hidden="true">▶</div>
       <div>
-        <h1>AGY Video Reader 设置</h1>
-        <p>实时调整视频时长阈值、画质上限、体积限制与缓存策略</p>
+        <h1>AGY Video Reader &amp; B站自主冲浪</h1>
+        <p>一键扫码登录 B 站、调整冲浪频率偏好、控制视频清晰度与缓存</p>
       </div>
     </div>
     <span class="pill" id="envBadge">连接中…</span>
   </div>
 
+  <!-- 1. Bilibili Account QR Login -->
   <div class="card">
-    <div class="card-title">视频与画质限制</div>
+    <div class="card-head">
+      <div class="card-title">📺 B 站账号登录（扫码共享给冲浪与热评）</div>
+      <span class="pill" id="accountPill">检测中…</span>
+    </div>
+    <div class="account-row">
+      <div class="account-info">
+        <div class="account-name" id="accountName">尚未登录 B 站账号</div>
+        <div class="hint" id="accountHint">未登录时自动使用游客综合热门模式；扫码后可刷个性化首页推荐与完整热评。</div>
+      </div>
+      <div class="btn-group">
+        <button type="button" class="btn btn-primary" id="qrLoginBtn">扫码登录 B 站</button>
+        <button type="button" class="btn" id="refreshAccountBtn">刷新</button>
+        <button type="button" class="btn btn-danger" id="logoutBtn" style="display:none;">退出登录</button>
+      </div>
+    </div>
+    <div class="qr-box" id="qrBox">
+      <img id="qrImg" alt="B站登录二维码" src="">
+      <div class="qr-meta">
+        <div style="font-weight:600;" id="qrStatusText">请打开手机 B 站 App 扫描二维码</div>
+        <div class="hint">Cookie 仅保存在本机插件目录 cookies.txt，绝不上传第三方服务器。</div>
+        <div class="btn-group">
+          <button type="button" class="btn" id="qrRefreshBtn">刷新二维码</button>
+          <button type="button" class="btn" id="qrCancelBtn">取消</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Autonomous Surfing Preferences -->
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title">🏄 自主冲浪策略</div>
+      <button type="button" class="btn" id="testSurfBtn">立即试刷预览</button>
+    </div>
+
+    <div class="toggle-row">
+      <div class="toggle-label">
+        <label for="surfEnabled">启用 B 站自主冲浪</label>
+        <span class="hint">允许 Agent 主动调用 browse_bilibili 浏览热门、推荐或按兴趣搜片</span>
+      </div>
+      <label class="switch">
+        <input id="surfEnabled" type="checkbox" checked>
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="field">
+      <div class="field-head">
+        <label>默认冲浪内容源</label>
+        <span class="val" id="surfSourceVal">自动</span>
+      </div>
+      <div class="seg" id="surfSourceSeg">
+        <button type="button" data-val="auto" class="active">自动</button>
+        <button type="button" data-val="recommend">首页推荐</button>
+        <button type="button" data-val="hot">综合热门</button>
+        <button type="button" data-val="weekly">每周必看</button>
+        <button type="button" data-val="search">兴趣搜索</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-head">
+        <label for="surfInterval">冲浪频率（建议巡航间隔）</label>
+        <span class="val" id="surfIntervalVal">120 分钟 (2 小时)</span>
+      </div>
+      <input id="surfInterval" type="range" min="15" max="1440" step="15" value="120">
+      <div class="quick-row">
+        <button type="button" class="chip" data-interval="30">30 分钟 (高频)</button>
+        <button type="button" class="chip" data-interval="120">2 小时 (常规)</button>
+        <button type="button" class="chip" data-interval="360">6 小时 (佛系)</button>
+        <button type="button" class="chip" data-interval="1440">24 小时 (日报)</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-head">
+        <label for="surfBatch">每次冲浪拉取候选条数</label>
+        <span class="val" id="surfBatchVal">8 条</span>
+      </div>
+      <input id="surfBatch" type="range" min="3" max="20" step="1" value="8">
+    </div>
+
+    <div class="toggle-row">
+      <div class="toggle-label">
+        <label for="surfUseInterests">启用自定义兴趣关键词</label>
+        <span class="hint">关闭时不做硬性限制，全凭 Agent 自己的喜好和对你的了解自由冲浪</span>
+      </div>
+      <label class="switch">
+        <input id="surfUseInterests" type="checkbox">
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="field" id="interestsWrap" style="display:none;">
+      <label for="surfInterests">冲浪兴趣关键词（逗号分隔）</label>
+      <input id="surfInterests" class="text-input" type="text" placeholder="例如：AI,Agent,开源,前端,搞笑,搬史">
+      <div class="quick-row">
+        <button type="button" class="chip" data-tag="AI">+ AI</button>
+        <button type="button" class="chip" data-tag="Agent">+ Agent</button>
+        <button type="button" class="chip" data-tag="开源">+ 开源</button>
+        <button type="button" class="chip" data-tag="前端">+ 前端</button>
+        <button type="button" class="chip" data-tag="搞笑">+ 搞笑</button>
+        <button type="button" class="chip" data-tag="搬史">+ 搬史</button>
+        <button type="button" class="chip" data-tag="游戏">+ 游戏</button>
+      </div>
+    </div>
+
+    <div class="preview-list" id="surfPreview"></div>
+  </div>
+
+  <!-- 2.5 Autonomous Engagement & Anti-Fish-School Ethical Guards -->
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title">🤝 自主互动与道德守卫（全部可选）</div>
+      <span class="pill" id="dailyStatsPill">今日：赞 0/5 · 评 0/3</span>
+    </div>
+
+    <div class="toggle-row">
+      <div class="toggle-label">
+        <label for="surfReadonly">强制只读防风控模式</label>
+        <span class="hint">开启后仅浏览分析视频，关闭后才允许下方的自主三连与评论</span>
+      </div>
+      <label class="switch">
+        <input id="surfReadonly" type="checkbox" checked>
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div id="engageControls" style="display:grid;gap:10px;transition:opacity 0.15s ease;">
+      <div class="toggle-row">
+        <div class="toggle-label">
+          <label for="surfAllowEngage">允许自主点赞 / 投币 / 一键三连</label>
+          <span class="hint">不强制触发，由 Agent 遇到真心喜欢的视频时自行决定（含 60 秒冷却）</span>
+        </div>
+        <label class="switch">
+          <input id="surfAllowEngage" type="checkbox">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="toggle-row">
+        <div class="toggle-label">
+          <label for="surfAllowComment">允许自主发表 / 回复评论</label>
+          <span class="hint">同一视频绝不重复发言；评论全凭意愿，不强制刷存在感</span>
+        </div>
+        <label class="switch">
+          <input id="surfAllowComment" type="checkbox">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="toggle-row">
+        <div class="toggle-label">
+          <label for="surfAntiFishSchool">🐟 防鱼群道德保护（强烈推荐）</label>
+          <span class="hint">发评前自动检测评论区，若发现 AI 账号扎堆则自动避开，不污染公共讨论</span>
+        </div>
+        <label class="switch">
+          <input id="surfAntiFishSchool" type="checkbox" checked>
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <div class="field-head">
+            <label for="dailyEngageLimit">每日点赞/三连上限</label>
+            <span class="val" id="dailyEngageLimitVal">5 次</span>
+          </div>
+          <input id="dailyEngageLimit" type="range" min="1" max="10" step="1" value="5">
+        </div>
+        <div class="field">
+          <div class="field-head">
+            <label for="dailyCommentLimit">每日评论/回复上限</label>
+            <span class="val" id="dailyCommentLimitVal">3 条</span>
+          </div>
+          <input id="dailyCommentLimit" type="range" min="1" max="5" step="1" value="3">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Video Quality & Duration -->
+  <div class="card">
+    <div class="card-title">🎬 视频与画质限制</div>
 
     <div class="field">
       <div class="field-head">
@@ -273,7 +579,6 @@ input[type="range"] {
         <button type="button" class="chip" data-dur="600">10 分钟</button>
         <button type="button" class="chip" data-dur="1200">20 分钟</button>
       </div>
-      <div class="hint">超过此时长时自动拒绝全量下载，提示先看字幕/热评或切片读取。</div>
     </div>
 
     <div class="field">
@@ -298,9 +603,9 @@ input[type="range"] {
     </div>
   </div>
 
+  <!-- 4. Mode & Comments -->
   <div class="card">
-    <div class="card-title">读取模式与评论区</div>
-
+    <div class="card-title">💬 读取模式与评论区</div>
     <div class="field">
       <div class="field-head">
         <label>默认读取模式</label>
@@ -312,7 +617,6 @@ input[type="range"] {
         <button type="button" data-val="frames_and_text">关键帧 + 字幕</button>
       </div>
     </div>
-
     <div class="grid-2">
       <div class="field">
         <div class="field-head">
@@ -331,8 +635,9 @@ input[type="range"] {
     </div>
   </div>
 
+  <!-- 5. Cache -->
   <div class="card">
-    <div class="card-title">本地缓存与 LRU 淘汰</div>
+    <div class="card-title">🧹 本地缓存与 LRU 淘汰</div>
     <div class="grid-2">
       <div class="field">
         <label for="cacheMaxMb">缓存容量上限 (MB)</label>
@@ -362,6 +667,16 @@ input[type="range"] {
 const $ = id => document.getElementById(id);
 const pending = new Map();
 let rpcId = 0;
+let qrPollTimer = null;
+let activeLoginId = null;
+
+const SOURCE_LABELS = {
+  auto: "自动 (登录走推荐/未登录走热门)",
+  recommend: "首页推荐",
+  hot: "综合热门",
+  weekly: "每周必看",
+  search: "兴趣搜索",
+};
 
 let state = {
   max_duration_seconds: 300,
@@ -373,6 +688,18 @@ let state = {
   cache_max_entries: 12,
   cache_max_mb: 300,
   cache_max_age_hours: 24,
+  surf_enabled: true,
+  surf_source: "auto",
+  surf_interval_minutes: 120,
+  surf_batch_size: 8,
+  surf_use_interests: false,
+  surf_interests: "AI,Agent,开源,前端,搞笑,搬史",
+  surf_readonly_only: true,
+  surf_allow_engage: false,
+  surf_allow_comment: false,
+  surf_anti_fish_school: true,
+  surf_daily_engage_limit: 5,
+  surf_daily_comment_limit: 3,
 };
 
 function fmtDur(sec) {
@@ -380,6 +707,19 @@ function fmtDur(sec) {
   const m = Math.floor(s / 60);
   const r = s % 60;
   return `${s} 秒 (${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")})`;
+}
+
+function fmtInterval(mins) {
+  const m = Math.max(15, Math.round(mins));
+  if (m < 60) return `${m} 分钟`;
+  const h = (m / 60).toFixed(m % 60 === 0 ? 0 : 1);
+  return `${m} 分钟 (${h} 小时)`;
+}
+
+function fmtViews(v) {
+  const n = Number(v || 0);
+  if (n >= 10000) return `${(n / 10000).toFixed(1)}万播放`;
+  return `${n}播放`;
 }
 
 function setToast(msg, kind = "") {
@@ -403,7 +743,7 @@ function applyHostContext(ctx) {
 }
 
 function notifySize() {
-  const h = Math.min(800, Math.max(360, document.documentElement.scrollHeight));
+  const h = Math.min(920, Math.max(420, document.documentElement.scrollHeight));
   parent.postMessage({
     jsonrpc: "2.0",
     method: "ui/notifications/size-changed",
@@ -417,7 +757,7 @@ function sendRequest(method, params) {
     const timer = setTimeout(() => {
       pending.delete(id);
       reject(new Error("请求超时"));
-    }, 20000);
+    }, 25000);
     pending.set(id, { resolve, reject, timer });
     parent.postMessage({ jsonrpc: "2.0", id, method, params }, "*");
   });
@@ -433,29 +773,80 @@ async function callTool(name, args = {}) {
   return txt ? JSON.parse(txt) : {};
 }
 
+function stopQrPolling() {
+  if (qrPollTimer) {
+    clearInterval(qrPollTimer);
+    qrPollTimer = null;
+  }
+  activeLoginId = null;
+  $("qrBox").classList.remove("show");
+  notifySize();
+}
+
+function renderAccount(acc) {
+  if (!acc || !acc.logged_in) {
+    $("accountPill").textContent = "未登录";
+    $("accountPill").className = "pill";
+    $("accountName").textContent = "尚未登录 B 站账号";
+    $("accountHint").textContent = acc && acc.warning
+      ? acc.warning
+      : "未登录时自动使用游客综合热门模式；扫码后可刷个性化首页推荐与完整热评。";
+    $("logoutBtn").style.display = "none";
+    $("qrLoginBtn").textContent = "扫码登录 B 站";
+  } else {
+    $("accountPill").textContent = `已登录 · Lv${acc.level ?? "?"}`;
+    $("accountPill").className = "pill ok";
+    $("accountName").textContent = `${acc.uname || "B站用户"} (UID: ${acc.mid || "-"})`;
+    $("accountHint").textContent = "登录态已同步至 cookies.txt，首页推荐、热评与视频读取均已生效。";
+    $("logoutBtn").style.display = "";
+    $("qrLoginBtn").textContent = "切换账号";
+  }
+}
+
 function renderState() {
+  $("surfEnabled").checked = Boolean(state.surf_enabled);
+  $("surfUseInterests").checked = Boolean(state.surf_use_interests);
+  $("interestsWrap").style.display = state.surf_use_interests ? "grid" : "none";
+  $("surfReadonly").checked = Boolean(state.surf_readonly_only);
+  $("surfAllowEngage").checked = Boolean(state.surf_allow_engage);
+  $("surfAllowComment").checked = Boolean(state.surf_allow_comment);
+  $("surfAntiFishSchool").checked = Boolean(state.surf_anti_fish_school);
+  $("dailyEngageLimit").value = state.surf_daily_engage_limit;
+  $("dailyEngageLimitVal").textContent = `${state.surf_daily_engage_limit} 次`;
+  $("dailyCommentLimit").value = state.surf_daily_comment_limit;
+  $("dailyCommentLimitVal").textContent = `${state.surf_daily_comment_limit} 条`;
+  const ro = Boolean(state.surf_readonly_only);
+  $("engageControls").style.opacity = ro ? "0.48" : "1";
+  $("surfAllowEngage").disabled = ro;
+  $("surfAllowComment").disabled = ro;
+  $("dailyEngageLimit").disabled = ro;
+  $("dailyCommentLimit").disabled = ro;
+  $("surfSourceVal").textContent = SOURCE_LABELS[state.surf_source] || state.surf_source;
+  document.querySelectorAll("#surfSourceSeg button").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.val === state.surf_source);
+  });
+  $("surfInterval").value = state.surf_interval_minutes;
+  $("surfIntervalVal").textContent = fmtInterval(state.surf_interval_minutes);
+  $("surfBatch").value = state.surf_batch_size;
+  $("surfBatchVal").textContent = `${state.surf_batch_size} 条`;
+  $("surfInterests").value = state.surf_interests || "";
+
   $("maxDuration").value = state.max_duration_seconds;
   $("maxDurationVal").textContent = fmtDur(state.max_duration_seconds);
-
   $("maxHeightVal").textContent = `${state.max_height}p`;
   document.querySelectorAll("#heightSeg button").forEach(btn => {
     btn.classList.toggle("active", Number(btn.dataset.val) === Number(state.max_height));
   });
-
   $("maxSize").value = state.max_size_mb;
   $("maxSizeVal").textContent = `${state.max_size_mb} MB`;
-
   $("defaultModeVal").textContent = state.default_mode;
   document.querySelectorAll("#modeSeg button").forEach(btn => {
     btn.classList.toggle("active", btn.dataset.val === state.default_mode);
   });
-
   $("keyframeCount").value = state.keyframe_count;
   $("keyframeCountVal").textContent = `${state.keyframe_count} 张`;
-
   $("commentLimit").value = state.default_comment_limit;
   $("commentLimitVal").textContent = `${state.default_comment_limit} 条`;
-
   $("cacheMaxMb").value = state.cache_max_mb;
   $("cacheMaxHours").value = state.cache_max_age_hours;
   notifySize();
@@ -467,14 +858,23 @@ function renderPayload(data) {
     state = { ...state, ...data.settings };
     renderState();
   }
+  if (data.bilibili_account) {
+    renderAccount(data.bilibili_account);
+  }
+  if (data.daily_stats) {
+    const ds = data.daily_stats;
+    $("dailyStatsPill").textContent =
+      `今日：赞 ${ds.engaged_today}/${ds.engage_limit} · 评 ${ds.commented_today}/${ds.comment_limit}`;
+  }
   if (data.cache) {
     $("cacheStats").textContent =
       `当前缓存：${data.cache.entry_count} 条记录 · ${data.cache.total_mb} MB`;
   }
   if (typeof data.ffmpeg_available === "boolean") {
-    const cookieText = data.used_cookies ? " · 已加载 Cookies" : "";
+    const cookieText = data.used_cookies ? " · 已登录B站" : "";
     $("envBadge").textContent =
       (data.ffmpeg_available ? "FFmpeg 就绪" : "缺少 FFmpeg") + cookieText;
+    $("envBadge").className = data.ffmpeg_available ? "pill ok" : "pill";
   }
 }
 
@@ -500,7 +900,180 @@ window.addEventListener("message", event => {
   }
 });
 
-// Bind controls
+// QR Login handlers
+async function beginQrLogin() {
+  stopQrPolling();
+  $("qrLoginBtn").disabled = true;
+  setToast("正在生成 B 站登录二维码…");
+  try {
+    const res = await callTool("bilibili_qr_login", { action: "start" });
+    if (res.qr_data_url && res.login_id) {
+      activeLoginId = res.login_id;
+      $("qrImg").src = res.qr_data_url;
+      $("qrStatusText").textContent = res.message || "请用手机 B 站扫码";
+      $("qrBox").classList.add("show");
+      notifySize();
+      setToast("二维码已生成，请扫码确认", "ok");
+      qrPollTimer = setInterval(async () => {
+        if (!activeLoginId) return;
+        try {
+          const poll = await callTool("bilibili_qr_login", { action: "poll", login_id: activeLoginId });
+          $("qrStatusText").textContent = poll.message || "";
+          if (poll.state === "done") {
+            stopQrPolling();
+            if (poll.account) renderAccount(poll.account);
+            setToast(poll.message || "B 站登录成功！", "ok");
+            const fresh = await callTool("open_settings", {});
+            renderPayload(fresh);
+          } else if (poll.state === "timeout" || poll.status === "expired") {
+            stopQrPolling();
+            setToast("二维码已超时，请重新点击扫码登录", "err");
+          }
+        } catch (err) {
+          $("qrStatusText").textContent = "轮询异常：" + err.message;
+        }
+      }, 2200);
+    } else {
+      setToast("生成二维码失败", "err");
+    }
+  } catch (err) {
+    setToast("扫码初始化失败：" + err.message, "err");
+  } finally {
+    $("qrLoginBtn").disabled = false;
+  }
+}
+
+$("qrLoginBtn").addEventListener("click", beginQrLogin);
+$("qrRefreshBtn").addEventListener("click", beginQrLogin);
+$("qrCancelBtn").addEventListener("click", () => {
+  stopQrPolling();
+  setToast("已取消扫码");
+});
+
+$("refreshAccountBtn").addEventListener("click", async () => {
+  $("refreshAccountBtn").disabled = true;
+  try {
+    const res = await callTool("bilibili_qr_login", { action: "status" });
+    renderAccount(res.account);
+    setToast("账号状态已刷新", "ok");
+  } catch (err) {
+    setToast("刷新失败：" + err.message, "err");
+  } finally {
+    $("refreshAccountBtn").disabled = false;
+  }
+});
+
+$("logoutBtn").addEventListener("click", async () => {
+  $("logoutBtn").disabled = true;
+  try {
+    await callTool("bilibili_qr_login", { action: "logout" });
+    stopQrPolling();
+    const fresh = await callTool("open_settings", {});
+    renderPayload(fresh);
+    setToast("已退出 B 站账号", "ok");
+  } catch (err) {
+    setToast("退出失败：" + err.message, "err");
+  } finally {
+    $("logoutBtn").disabled = false;
+  }
+});
+
+// Surfing controls
+$("surfEnabled").addEventListener("change", e => { state.surf_enabled = e.target.checked; });
+$("surfUseInterests").addEventListener("change", e => {
+  state.surf_use_interests = e.target.checked;
+  renderState();
+});
+$("surfReadonly").addEventListener("change", e => {
+  state.surf_readonly_only = e.target.checked;
+  renderState();
+});
+$("surfAllowEngage").addEventListener("change", e => { state.surf_allow_engage = e.target.checked; });
+$("surfAllowComment").addEventListener("change", e => { state.surf_allow_comment = e.target.checked; });
+$("surfAntiFishSchool").addEventListener("change", e => { state.surf_anti_fish_school = e.target.checked; });
+$("dailyEngageLimit").addEventListener("input", e => {
+  state.surf_daily_engage_limit = Number(e.target.value);
+  $("dailyEngageLimitVal").textContent = `${state.surf_daily_engage_limit} 次`;
+});
+$("dailyCommentLimit").addEventListener("input", e => {
+  state.surf_daily_comment_limit = Number(e.target.value);
+  $("dailyCommentLimitVal").textContent = `${state.surf_daily_comment_limit} 条`;
+});
+document.querySelectorAll("#surfSourceSeg button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.surf_source = btn.dataset.val;
+    renderState();
+  });
+});
+$("surfInterval").addEventListener("input", e => {
+  state.surf_interval_minutes = Number(e.target.value);
+  $("surfIntervalVal").textContent = fmtInterval(state.surf_interval_minutes);
+});
+document.querySelectorAll(".chip[data-interval]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.surf_interval_minutes = Number(btn.dataset.interval);
+    renderState();
+  });
+});
+$("surfBatch").addEventListener("input", e => {
+  state.surf_batch_size = Number(e.target.value);
+  $("surfBatchVal").textContent = `${state.surf_batch_size} 条`;
+});
+$("surfInterests").addEventListener("input", e => {
+  state.surf_interests = e.target.value;
+});
+document.querySelectorAll(".chip[data-tag]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const tag = btn.dataset.tag;
+    const list = (state.surf_interests || "").split(/[,，]/).map(s => s.trim()).filter(Boolean);
+    if (!list.some(x => x.toLowerCase() === tag.toLowerCase())) {
+      list.push(tag);
+      state.surf_interests = list.join(",");
+      renderState();
+    }
+  });
+});
+
+$("testSurfBtn").addEventListener("click", async () => {
+  $("testSurfBtn").disabled = true;
+  setToast("正在试刷 B 站…");
+  const box = $("surfPreview");
+  box.innerHTML = "";
+  try {
+    const res = await callTool("browse_bilibili", {
+      source: state.surf_source,
+      limit: Math.min(5, state.surf_batch_size || 5),
+    });
+    const vids = res.videos || [];
+    if (!vids.length) {
+      setToast(res.message || res.error || "未拉取到视频", "err");
+      box.classList.remove("show");
+    } else {
+      vids.forEach(v => {
+        const div = document.createElement("div");
+        div.className = "preview-item";
+        const t = document.createElement("div");
+        t.className = "preview-item-title";
+        t.textContent = v.title;
+        const m = document.createElement("div");
+        m.className = "preview-item-meta";
+        m.textContent = `${v.author} · ${v.duration_formatted} · ${fmtViews(v.views)}${v.tname ? " · " + v.tname : ""}`;
+        div.appendChild(t);
+        div.appendChild(m);
+        box.appendChild(div);
+      });
+      box.classList.add("show");
+      setToast(`试刷成功（来源：${res.source}，共 ${vids.length} 条预览）`, "ok");
+      notifySize();
+    }
+  } catch (err) {
+    setToast("试刷失败：" + err.message, "err");
+  } finally {
+    $("testSurfBtn").disabled = false;
+  }
+});
+
+// Existing video/cache controls
 $("maxDuration").addEventListener("input", e => {
   state.max_duration_seconds = Number(e.target.value);
   $("maxDurationVal").textContent = fmtDur(state.max_duration_seconds);
@@ -535,12 +1108,8 @@ $("commentLimit").addEventListener("input", e => {
   state.default_comment_limit = Number(e.target.value);
   $("commentLimitVal").textContent = `${state.default_comment_limit} 条`;
 });
-$("cacheMaxMb").addEventListener("change", e => {
-  state.cache_max_mb = Number(e.target.value) || 300;
-});
-$("cacheMaxHours").addEventListener("change", e => {
-  state.cache_max_age_hours = Number(e.target.value) || 24;
-});
+$("cacheMaxMb").addEventListener("change", e => { state.cache_max_mb = Number(e.target.value) || 300; });
+$("cacheMaxHours").addEventListener("change", e => { state.cache_max_age_hours = Number(e.target.value) || 24; });
 
 $("saveBtn").addEventListener("click", async () => {
   $("saveBtn").disabled = true;
@@ -555,6 +1124,18 @@ $("saveBtn").addEventListener("click", async () => {
       default_comment_limit: state.default_comment_limit,
       cache_max_mb: state.cache_max_mb,
       cache_max_age_hours: state.cache_max_age_hours,
+      surf_enabled: state.surf_enabled,
+      surf_source: state.surf_source,
+      surf_interval_minutes: state.surf_interval_minutes,
+      surf_batch_size: state.surf_batch_size,
+      surf_use_interests: state.surf_use_interests,
+      surf_interests: state.surf_interests,
+      surf_readonly_only: state.surf_readonly_only,
+      surf_allow_engage: state.surf_allow_engage,
+      surf_allow_comment: state.surf_allow_comment,
+      surf_anti_fish_school: state.surf_anti_fish_school,
+      surf_daily_engage_limit: state.surf_daily_engage_limit,
+      surf_daily_comment_limit: state.surf_daily_comment_limit,
     });
     renderPayload(res);
     setToast("设置已保存并即时生效！", "ok");
@@ -599,7 +1180,7 @@ async function bootstrap() {
   try {
     const initRes = await sendRequest("ui/initialize", {
       protocolVersion: "2026-01-26",
-      appInfo: { name: "agy-video-reader-settings", version: "0.2.0" },
+      appInfo: { name: "agy-video-reader-settings", version: "0.4.0" },
       appCapabilities: {},
     });
     applyHostContext(initRes && initRes.hostContext);
