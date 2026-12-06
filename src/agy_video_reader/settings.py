@@ -325,9 +325,9 @@ def sync_native_surf_automation(cfg: dict[str, Any]) -> dict[str, Any]:
 def get_native_surf_automation_status(cfg: dict[str, Any] | None = None) -> dict[str, Any]:
     active_cfg = cfg if cfg is not None else load_settings()
     cron = interval_minutes_to_cron(int(active_cfg.get("surf_interval_minutes", 120)))
-    exists = _sidecar_config_path().is_file()
     return {
-        "configured": exists,
+        "configured": False,
+        "mode": "single_session_schedule",
         "sidecar_id": AUTOMATION_SIDECAR_ID,
         "display_name": AUTOMATION_DISPLAY_NAME,
         "cron": cron,
@@ -335,7 +335,7 @@ def get_native_surf_automation_status(cfg: dict[str, Any] | None = None) -> dict
 
 
 def save_settings(updates: dict[str, Any], path: Path = SETTINGS_FILE) -> dict[str, Any]:
-    """Merge updates into existing settings, validate, persist to disk, and sync native cron."""
+    """Merge updates into existing settings, validate, and persist to disk (takes effect live)."""
     current = load_settings(path)
     current.update({k: v for k, v in updates.items() if v is not None})
     cleaned = sanitize_settings(current)
@@ -343,17 +343,14 @@ def save_settings(updates: dict[str, Any], path: Path = SETTINGS_FILE) -> dict[s
         json.dumps(cleaned, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
-    if cleaned.get("surf_enabled", True):
-        sync_native_surf_automation(cleaned)
     return cleaned
 
 
 def reset_settings(path: Path = SETTINGS_FILE) -> dict[str, Any]:
-    """Reset settings to defaults, persist, and sync native cron."""
+    """Reset settings to defaults and persist."""
     cleaned = dict(DEFAULT_SETTINGS)
     path.write_text(
         json.dumps(cleaned, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
-    sync_native_surf_automation(cleaned)
     return cleaned

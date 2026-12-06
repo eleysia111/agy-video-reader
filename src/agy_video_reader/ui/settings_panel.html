@@ -869,9 +869,8 @@ function renderPayload(data) {
   }
   if (data.automation) {
     const au = data.automation;
-    $("automationHint").textContent = au.configured
-      ? `✅ 已联动反重力原生定时「${au.display_name}」(${au.cron})，首次请在 Automations 面板点启用。`
-      : `点击保存后将自动生成反重力原生定时「${au.display_name}」(${au.cron})。`;
+    $("automationHint").textContent =
+      `推荐单会话循环定时表达式：${au.cron}（在固定冲浪会话里启动定时，不新建会话且实时继承此处全部开关）`;
   }
   if (data.cache) {
     $("cacheStats").textContent =

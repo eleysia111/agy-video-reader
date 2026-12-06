@@ -145,8 +145,17 @@ def _base_ydl_opts(url: str | None = None) -> dict[str, Any]:
     }
     if url and re.search(r"(bilibili\.com|b23\.tv)", url, re.IGNORECASE):
         # Domestic Bilibili endpoints work most reliably via direct connection
-        # even when stale HTTP_PROXY env vars exist.
+        # with standard browser headers to avoid HTTP 412 WAF triggers.
         opts["proxy"] = ""
+        opts["http_headers"] = {
+            "User-Agent": (
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                "AppleWebKit/537.36 (KHTML, like Gecko) "
+                "Chrome/131.0.0.0 Safari/537.36"
+            ),
+            "Referer": "https://www.bilibili.com/",
+            "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+        }
     if COOKIES_FILE.is_file():
         opts["cookiefile"] = str(COOKIES_FILE)
     ffmpeg_path = find_ffmpeg()

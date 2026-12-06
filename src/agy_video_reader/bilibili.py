@@ -49,7 +49,14 @@ async def resolve_bilibili_ids(url: str) -> tuple[str | None, int | None, str]:
                 follow_redirects=True,
                 timeout=10.0,
                 trust_env=False,
-                headers={"User-Agent": "Mozilla/5.0"},
+                headers={
+                    "User-Agent": (
+                        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                        "AppleWebKit/537.36 (KHTML, like Gecko) "
+                        "Chrome/131.0.0.0 Safari/537.36"
+                    ),
+                    "Referer": "https://www.bilibili.com/",
+                },
             ) as client:
                 resp = await client.get(url)
                 final_url = str(resp.url)
@@ -172,6 +179,7 @@ async def fetch_bilibili_comments_and_danmaku(
             sessdata=cookies.get("SESSDATA"),
             bili_jct=cookies.get("bili_jct"),
             buvid3=cookies.get("buvid3"),
+            buvid4=cookies.get("buvid4"),
             dedeuserid=cookies.get("DedeUserID"),
             ac_time_value=cookies.get("ac_time_value"),
         )
