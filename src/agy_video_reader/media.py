@@ -137,6 +137,8 @@ def _base_ydl_opts(url: str | None = None) -> dict[str, Any]:
         "noprogress": True,
         "noplaylist": True,
         "socket_timeout": 20,
+        "retries": 3,
+        "fragment_retries": 3,
         "logger": _SilentYdlLogger(),
         "external_downloader_args": {
             "ffmpeg_i": ["-hide_banner", "-loglevel", "error"],
@@ -673,7 +675,11 @@ def fetch_media_bundle(
                 "agent_hint": "Inspect storyboard_path (single grid image) or keyframe_paths and subtitle_text to understand the video.",
             }
 
-    # Download lightweight <=max_height video + subtitles
+    # Download lightweight <=max_height video + subtitles (avoid Bilibili's 412-prone subtitle JSON)
+    is_bili = bool(re.search(r"(bilibili\.com|b23\.tv)", url, re.IGNORECASE))
+    want_subs = (not is_bili) and bool(
+        meta.get("available_subtitles") or meta.get("available_automatic_captions")
+    )
     ydl_opts = _base_ydl_opts(url)
     ydl_opts.update(
         {
@@ -686,8 +692,8 @@ def fetch_media_bundle(
             ),
             "merge_output_format": "mp4",
             "outtmpl": str(entry_dir / "raw.%(ext)s"),
-            "writesubtitles": True,
-            "writeautomaticsub": True,
+            "writesubtitles": want_subs,
+            "writeautomaticsub": want_subs,
             "subtitleslangs": list(SUBTITLE_LANG_PRIORITY),
             "subtitlesformat": "vtt/srt/best",
             "ignoreerrors": False,
@@ -705,11 +711,26 @@ def fetch_media_bundle(
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                 ydl.download([url])
     except Exception as exc:
-        return {
-            "status": "error",
-            "error": f"Failed to download video: {exc}",
-            "metadata": meta,
-        }
+        # Fallback: if a 412 occurs while subtitle download was enabled, retry video-only
+        if "412" in str(exc) and ydl_opts.get("writesubtitles"):
+            ydl_opts["writesubtitles"] = False
+            ydl_opts["writeautomaticsub"] = False
+            try:
+                with contextlib.redirect_stdout(sys.stderr):
+                    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                        ydl.download([url])
+            except Exception as exc2:
+                return {
+                    "status": "error",
+                    "error": f"Failed to download video: {exc2}",
+                    "metadata": meta,
+                }
+        else:
+            return {
+                "status": "error",
+                "error": f"Failed to download video: {exc}",
+                "metadata": meta,
+            }
 
     # Find downloaded media file
     media_candidates = [
